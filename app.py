@@ -2,21 +2,52 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
 from src.cell_simulator import generate_dataset
 from src.features import build_feature_table
-from src.model import train_and_evaluate
+from src.model import EvaluationBundle, stratified_cell_split, train_and_evaluate
+
+ROOT = Path(__file__).resolve().parent
 
 st.set_page_config(page_title="Battery SoH & RUL Diagnostics", layout="wide")
 st.title("Li-ion Battery State-of-Health (SoH) & RUL Predictor")
 st.caption("Physics-informed degradation fleet, causal BMS health indicators, and cell-grouped ML diagnostics.")
 
 
-@st.cache_data(show_spinner="Simulating 24-cell fleet and training models...")
+@st.cache_data(show_spinner="Loading 24-cell fleet diagnostics...")
 def load_pipeline():
+    data_dir = ROOT / "data"
+    out_dir = ROOT / "outputs"
+    cached_paths = [
+        data_dir / "cell_cycling.csv",
+        data_dir / "cell_metadata.csv",
+        out_dir / "model_metrics.csv",
+        out_dir / "feature_importances.csv",
+        out_dir / "test_predictions.csv",
+    ]
+    if all(p.exists() for p in cached_paths):
+        cycling_df = pd.read_csv(cached_paths[0])
+        meta_df = pd.read_csv(cached_paths[1])
+        metrics_df = pd.read_csv(cached_paths[2])
+        importances_df = pd.read_csv(cached_paths[3])
+        test_preds_df = pd.read_csv(cached_paths[4])
+        train_ids, test_ids = stratified_cell_split(meta_df)
+        bundle = EvaluationBundle(
+            metrics_df=metrics_df,
+            importances_df=importances_df,
+            test_predictions_df=test_preds_df,
+            train_cell_ids=train_ids,
+            test_cell_ids=test_ids,
+            best_models={},
+        )
+        return cycling_df, meta_df, bundle
+
     cycling_df, meta_df = generate_dataset(n_cells=24, seed=42, save_dir=None)
     feat_df = build_feature_table(cycling_df, min_cycle=25)
     bundle = train_and_evaluate(feat_df, meta_df, seed=42)
