@@ -87,7 +87,7 @@ with tab_diag:
         fig_rul.add_trace(go.Scatter(x=cell_pred["cycle"], y=cell_pred["rul_cycles"], name="True RUL", line={"color": "#111111", "width": 2.2}))
         fig_rul.add_trace(go.Scatter(x=cell_pred["cycle"], y=cell_pred[f"pred_rul_{selected_model}"], name=f"Predicted RUL ({selected_model})", line={"color": "#2471a3", "dash": "dash"}))
         fig_rul.update_layout(title="Remaining Useful Life Trajectory", xaxis_title="Cycle", yaxis_title="RUL (cycles)")
-        st.plotly_chart(fig_rul, use_container_width=True)
+        st.plotly_chart(fig_rul, width="stretch")
 
     with col_b:
         fig_soh = go.Figure()
@@ -95,7 +95,7 @@ with tab_diag:
         fig_soh.add_trace(go.Scatter(x=cell_pred["cycle"], y=cell_pred[f"pred_soh_{selected_model}"], name=f"Indirect BMS SoH ({selected_model})", line={"color": "#1e8449", "dash": "dash"}))
         fig_soh.add_hline(y=80.0, line_dash="dot", line_color="#c0392b", annotation_text="EoL (80%)")
         fig_soh.update_layout(title="Indirect SoH Estimation Trajectory", xaxis_title="Cycle", yaxis_title="SoH (%)")
-        st.plotly_chart(fig_soh, use_container_width=True)
+        st.plotly_chart(fig_soh, width="stretch")
 
 with tab_fleet:
     fig_fleet = px.line(
@@ -108,11 +108,11 @@ with tab_fleet:
         labels={"soh_pct": "State of Health (%)", "cycle": "Cycle Number"},
     )
     fig_fleet.add_hline(y=80.0, line_dash="dash", line_color="red")
-    st.plotly_chart(fig_fleet, use_container_width=True)
-    st.dataframe(meta_df, use_container_width=True, hide_index=True)
+    st.plotly_chart(fig_fleet, width="stretch")
+    st.dataframe(meta_df, width="stretch", hide_index=True)
 
 with tab_bench:
-    st.dataframe(bundle.metrics_df, use_container_width=True, hide_index=True)
+    st.dataframe(bundle.metrics_df, width="stretch", hide_index=True)
     imp_sub = bundle.importances_df[bundle.importances_df["model"] == selected_model]
     if not imp_sub.empty:
         fig_imp = px.bar(
@@ -124,4 +124,4 @@ with tab_bench:
             orientation="h",
             title=f"Health Indicator Importances ({selected_model})",
         )
-        st.plotly_chart(fig_imp, use_container_width=True)
+        st.plotly_chart(fig_imp, width="stretch")
